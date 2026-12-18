@@ -1,0 +1,39 @@
+name: Pyeonhibom monthly public rankings
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 20 1,3,6,10,15,21,26 * *'
+  push:
+    paths: ['monthly/build.py', 'monthly/collect.py', '.github/workflows/monthly-recommendations.yml']
+permissions:
+  contents: write
+concurrency:
+  group: siheung-publish
+  cancel-in-progress: false
+jobs:
+  monthly-rankings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow>=11.3,<14'
+      - name: Collect only missing or outdated filters
+        run: python monthly/build.py --refresh
+      - name: Validate all published data
+        run: python -c "import sys; from pathlib import Path; sys.path.insert(0,'monthly'); import build; d=build.load(Path('monthly/v1.json')); assert d; print(len(d),'validated filters')"
+      - name: Publish only the validated public rankings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- monthly/v1.json; then exit 0; fi
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          git add -- monthly/v1.json
+          git commit -m 'Publish validated monthly rankings'
+          gh auth setup-git
+          git push origin HEAD:main
