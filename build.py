@@ -87,6 +87,31 @@ def available(isbn):
   return True
  except (OSError,sp.SubprocessError,ValueError):return False
 
+def peer_use(records,month,branches):
+ """One other lending branch per ISBN. Cumulative totals, never monthly changes."""
+ wanted={r[0]:r for r in records}; result={}
+ for branch in sorted(branches):
+  found={}
+  with (CACHE/(month+'_'+branch+'.csv')).open(encoding='utf-8-sig',newline='') as fp:
+   it=csv.reader(fp)
+   if next(it)[10:13]!=['도서권수','대출건수','등록일자']:raise ValueError('Unexpected columns')
+   for x in it:
+    i=x[5].strip().replace('-','')
+    if i not in wanted:continue
+    if i in found:
+     found[i]=None
+     continue
+    found[i]=x
+  for i,x in found.items():
+   r=wanted[i]
+   if x is None or r[6]==branch:continue
+   if not x[10].isdigit() or int(x[10])<1 or not x[11].isdigit():continue
+   title=x[1]+(' · '+x[8] if x[8] and len(x[8])<14 else '')
+   if title.strip()!=r[1].strip():continue
+   n=int(x[11])
+   if 0<n<=1000000 and n>result.get(i,['',0])[1]:result[i]=[branch,n]
+ return result
+
 def build():
  src=json.loads((CACHE/'source.json').read_text(encoding='utf8'))
  staff=json.loads((ROOT/'staff.json').read_text(encoding='utf8'))
@@ -160,7 +185,7 @@ def build():
   print(j,len(result[j]),flush=True)
   if not result[j]:raise ValueError('no matches')
  if len({r[6] for r in result[0]})!=len(src):raise ValueError('coverage')
- return dict(month=end,months=months,groups=result,branches=sorted(src),rows=totals)
+ return dict(month=end,months=months,groups=result,branches=sorted(src),rows=totals,peerUse=peer_use(result[0],end,src))
 
 def publish(data):
  target=ROOT/'discovery'/'v1.json'
