@@ -18,6 +18,8 @@ def main():
  block=page[start:page.index('온라인 자료 데이터셋',start)]
  assert 'Offline_sample.ttl' in block and '/home/js/dataset/datadownload.js' in page
  script=get('https://lod.nl.go.kr/home/js/dataset/datadownload.js').decode()
- for line in script.splitlines():
-  if re.search('function |url:|url =|\.do|location|data:|formData|download|survey|orgName|purpose',line,re.I):print(line.strip()[:170])
+ print(script[script.index('function downloadData'):][:2200])
+ for k in ['affiliation','purpose']:
+  print(page[page.index('id="'+k+'"'):].split('</select>')[0][:1100])
+ print(re.findall('Offline_ttl_[0-9]+.zip',block))
 if __name__=='__main__':main()
