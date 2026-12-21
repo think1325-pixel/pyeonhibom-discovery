@@ -23,6 +23,8 @@ def refresh():
   result=post('openDataL/search',srchText='시흥',pageNo=1,pageSize=100,region='',dtl_region='',libType='',srchLib='')
   pairs=re.findall(r"""detailView\('(\d+)'\);">시흥시 ([가-힣]+)도서관""",result)
   print('Libraries:',sorted(n for _,n in pairs),flush=True)
+  extra=post('openDataL/search',srchText='은계',pageNo=1,pageSize=100,region='',dtl_region='',libType='',srchLib='')
+  print('Eungye search:',re.findall(r'detailView\([^)]+\);">([^<]+)',extra)[:10],flush=True)
   jobs={}
   for code,name in pairs:
    if name not in BR:continue
@@ -31,10 +33,10 @@ def refresh():
    links=[u for y,m,u in found if y+'-'+m.zfill(2)==month]
    if len(links)!=1:raise ValueError('Waiting for '+name+' '+month)
    text=' '.join(re.sub('<[^>]+>',' ',html).split())
-   print('License markers:',re.findall(r'(?:저작자표시|저작권|공공누리|이용허락|CC BY|출처표시).{0,110}',text)[:3])
-   rights=re.search(r'이용허락조건.{0,180}',text)
-   print(name,month,rights[0] if rights else 'No explicit license on detail page')
-   if not rights or not re.search(r'저작자표시\s*\(BY\).*자유이용을 허락|공공누리\s*제?1유형',rights[0]):
+   # Match the explicit dataset-level BY field, not a generic permission elsewhere on the page.
+   rights=re.search(r'저작권\s*안내 제공기관 국립중앙도서관 공개범위 장서/대출 .{0,90}?이용허락조건 저작자표시\s*\(BY\) 담당자',text)
+   print(name,month,rights[0] if rights else 'Dataset-level BY field not verified',flush=True)
+   if not rights:
     raise ValueError('License review needed. No files published.')
    if name in jobs:raise ValueError('Ambiguous library')
    jobs[name]=BASE+links[0][1:]
