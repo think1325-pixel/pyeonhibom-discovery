@@ -1,0 +1,16 @@
+name: National Library offline holdings
+on:
+  workflow_dispatch:
+  push:
+    paths: ['nlk_index.py','.github/workflows/nlk-index.yml']
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 nlk_index.py
