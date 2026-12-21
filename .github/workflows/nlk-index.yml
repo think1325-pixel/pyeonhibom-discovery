@@ -1,16 +1,30 @@
 name: National Library offline holdings
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 22 1,7,14,21,27 * *'
   push:
     paths: ['nlk_index.py','.github/workflows/nlk-index.yml']
 permissions:
-  contents: read
+  contents: write
+concurrency: nlk-offline-monthly
 jobs:
   catalogue:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: python3 nlk_index.py
+          fetch-depth: 0
+      - name: Check latest NLK offline catalogue and publish ISBN only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NLK_MONTHLY: 'yes'
+        run: |
+          set -eu
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          gh auth setup-git
+          python3 -u nlk_index.py
