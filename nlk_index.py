@@ -16,8 +16,8 @@ def main():
  page=get('https://lod.nl.go.kr/home/dataset/datadownload.do').decode()
  start=page.index('오프라인 자료 데이터셋')
  block=page[start:page.index('온라인 자료 데이터셋',start)]
- for line in block.splitlines():
-  if re.search('TTL|Turtle|Sample|갱신일|건수|onclick|json-ld|href|[.]zip|data-',line,re.I):print(line.strip()[:270])
- for line in page.splitlines():
-  if re.search(r'function .*down|url.*download|src=.*dataset',line,re.I):print(line.strip()[:200])
+ assert 'Offline_sample.ttl' in block and '/home/js/dataset/datadownload.js' in page
+ script=get('https://lod.nl.go.kr/home/js/dataset/datadownload.js').decode()
+ for line in script.splitlines():
+  if re.search('function |url:|url =|\.do|location|data:|formData|download|survey|orgName|purpose',line,re.I):print(line.strip()[:170])
 if __name__=='__main__':main()
