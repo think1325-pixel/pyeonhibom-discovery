@@ -20,25 +20,8 @@ def main():
  import os,zipfile,tempfile
  for line in page.splitlines():
   if re.search('공공누리|이용조건|저작권|라이선|출처|creativecommons|license|koreaopen',line,re.I): print(line.strip()[:230])
- if os.environ.get("GITHUB_RUN_NUMBER")!="4" or os.environ.get("GITHUB_RUN_ATTEMPT")!="1" or os.environ.get("GITHUB_EVENT_NAME")!="push" or os.environ.get("GITHUB_REPOSITORY")!="think1325-pixel/pyeonhibom-discovery":return
- name='Offline_ttl_20261204.zip'
- assert name in block and 'value="앱 개발"' in page
- base='https://lod.nl.go.kr/home/dataset/'
- curl=['curl','-fsS','--proto','=https','--referer',base+'datadownload.do']
- with tempfile.TemporaryDirectory() as tmp:
-  file=tmp+'/offline.zip'
-  sp.run(curl+['--max-time','60','--data-urlencode','name=개인(편히봄)','--data-urlencode','purpose=앱 개발','--data-urlencode','fileName='+name,base+'surveyData.do','-o','/dev/null','-w','survey HTTP %{http_code}\n'],check=True)
-  sp.run(curl+['-L','--max-time','1300',base+'datasetdownload.do?fileName='+name,'-o',file,'-w','file HTTP %{http_code} bytes %{size_download}\n'],check=True)
-  with zipfile.ZipFile(file) as z:
-   print('TTL archive members',len(z.namelist()),sum(i.file_size for i in z.infolist()))
-   n=0
-   for f in z.namelist():
-    if not f.lower().endswith('.ttl'):continue
-    with z.open(f) as data:
-     for line in data:
-      if b'isbn' in line.lower():
-       if n<3:print('ISBN predicate',re.findall(rb'[^\s]*isbn[^\s]*',line,re.I)[:1][0][:100])
-       n+=1
-   print('ISBN lines',n)
-   assert n>0
+ sample=get('https://lod.nl.go.kr/home/dataset/datasetdownload.do?fileName=Offline_sample.ttl')
+ print('sample',len(sample))
+ for line in [x for x in sample.splitlines() if b'bibo:isbn' in x][:6]:print(line[:160])
+ print(re.sub(r'\s+',' ',re.sub('<[^>]+>',' ',page))[0:800])
 if __name__=='__main__':main()
